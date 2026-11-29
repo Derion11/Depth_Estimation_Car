@@ -1,4 +1,10 @@
+
+
+
 # Car Depth Pipeline — Estimasi Jarak Monokular Mobil via Kuartik Luas Box
+
+
+https://github.com/user-attachments/assets/3a73f6d0-1206-410c-8e15-d47877af28cc
 
 Pipeline penelitian rekan: **object mobil** (MPV / Sedan / Hatchback), detektor
 **YOLOv8n COCO pretrained** (class `car` id 2), pembeda kelas **classifier
