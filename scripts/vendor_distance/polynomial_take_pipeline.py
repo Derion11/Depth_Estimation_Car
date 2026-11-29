@@ -1,7 +1,7 @@
 """Fit the Take 1 quartic area-to-distance calibration and score frozen Take 2-4 runs.
 
 The ground-truth target is the longitudinal distance assigned to each marker
-(M01=10 m, ..., M09=90 m), independent of lane offset. Take 1 metrics are
+(M01=39 m, ..., M06=91 m), independent of lane offset. Take 1 metrics are
 in-sample calibration-fit metrics. Test evaluation never refits the model.
 """
 
@@ -24,7 +24,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MARKER_GT = ROOT / "inputs" / "marker_ground_truth.csv"
 DEGREE = 4
-EXPECTED_MARKER_IDS = tuple(f"M{index:02d}" for index in range(1, 10))
+EXPECTED_MARKER_IDS = tuple(f"M{index:02d}" for index in range(1, 7))
 GROUND_TRUTH_DEFINITION = (
     "Longitudinal distance forward along the marker line; lateral lane offset is not corrected."
 )
@@ -671,7 +671,7 @@ def command_calibrate(args: argparse.Namespace) -> int:
     marker_gt = read_marker_ground_truth(marker_gt_path)
     if set(marker_gt) != set(EXPECTED_MARKER_IDS):
         raise ValueError(
-            "This calibration protocol requires the marker table to contain exactly M01-M09; "
+            "This calibration protocol requires the marker table to contain exactly M01-M06; "
             f"found {sorted(marker_gt)}"
         )
     events, event_sources = read_confirmed_events(event_paths, marker_gt)
@@ -695,7 +695,7 @@ def command_calibrate(args: argparse.Namespace) -> int:
     missing_markers = sorted(expected_markers - observed_markers)
     if missing_markers:
         raise ValueError(
-            "Take 1 calibration must include confirmed events across all markers M01-M09; "
+            "Take 1 calibration must include confirmed events across all markers M01-M06; "
             f"missing: {', '.join(missing_markers)}"
         )
     markers_by_subject = {
@@ -709,7 +709,7 @@ def command_calibrate(args: argparse.Namespace) -> int:
     }
     if incomplete_subjects:
         warnings.append(
-            "Not every calibration subject has events at all nine markers: "
+            "Not every calibration subject has events at all six markers: "
             + json.dumps(incomplete_subjects, ensure_ascii=False)
         )
     if not polynomial["monotonic_nonincreasing_in_calibration_range"]:

@@ -4,7 +4,7 @@ Pipeline penelitian rekan: **object mobil** (MPV / Sedan / Hatchback), detektor
 **YOLOv8n COCO pretrained** (class `car` id 2), pembeda kelas **classifier
 fine-tune** (dataset Kaggle Indonesian Cars, 8 kelas → dipakai 3), dan **kuartik
 monoton per kelas body type** yang dikalibrasi di Take 1 terhadap marker
-M01–M09 lalu dibekukan untuk Video 2–4.
+M01–M06 lalu dibekukan untuk Video 2–4.
 
 Folder ini **mandiri** dan tidak mengubah satu baris pun source code penelitian
 person. Skrip generik marker, crossing, review track, dan validasi kuartik yang
@@ -18,6 +18,26 @@ ada di `3d model/`. `requirements.txt` memasang dependensi Python; Blender 5.2
 LTS dipasang terpisah untuk tahap 3D.
 
 Dokumen metodologi lengkap: [PROTOKOL_PENELITIAN_MOBIL.md](PROTOKOL_PENELITIAN_MOBIL.md).
+
+## Modifikasi lokal untuk penelitian mobil (otoritatif)
+
+Bagian ini mengesampingkan angka-angka warisan protokol orang di bawahnya.
+
+- **Jumlah marker: 6 (`M01`–`M06`), bukan 9.** Kode (`EXPECTED_MARKER_IDS`,
+  `03_fit_class_quartics.py`, `04_evaluate_frozen.py`, `marker_line_tools.py`)
+  sudah disesuaikan. Jarak: `M01=39 m`, `M02=42 m`, `M03=62 m`, `M04=70 m`,
+  `M05=86 m`, `M06=91 m` (lihat `inputs/marker_ground_truth.csv`). Sumber:
+  jarak garis lurus horizontal Google Earth; kamera berada di JPO ±7 m di atas
+  tanah, titik 0 = proyeksi kamera. Offset lateral tidak dikoreksi sesuai
+  protokol. Kuartik orde-4 membutuhkan ≥5 jarak berbeda, jadi 6 marker cukup.
+- **Fps tidak seragam:** Take 1 = 30,007 fps; Take 2–4 = 27,900 fps. Semua
+  video 1920×1080.
+- **Classifier:** tanpa fine-tune pada video lokal. Split
+  `inputs/classifier_video_split.csv`: `v01=train`, `v02–v04=test`; validasi
+  memakai split Kaggle. Label manual 255 crop ada di
+  `outputs/classifier_manual_review_01/car_bodytype_reviewed.csv`.
+- Template HTML `scripts/vendor_distance/marker_line_annotator.html` sudah
+  disertakan agar perintah `annotate --interface browser` berfungsi.
 
 ## Setup standalone
 
@@ -49,7 +69,7 @@ termasuk dalam repo.
 | D1 | Unit kuartik | **Per kelas body type** (MPV/Sedan/Hatchback) — mobil antar video berbeda, personal-per-kendaraan mustahil |
 | D2 | Definisi crossing | **Bumper depan menyentuh garis marker**; mobil **selalu mendekat ke kamera** |
 | D3 | Classifier | Fine-tune dari [Kaggle Indonesian Cars Classification](https://www.kaggle.com/datasets/muhammadluthfiarifin/indonesian-cars-classification-dataset) (mpv/sedan/hatchback dari 8 kelas) |
-| D4 | Video | 30 fps — mitigasi lewat aturan review frame & dilaporkan sebagai limitasi |
+| D4 | Video | Take 1 ≈ 30,0 fps; Take 2–4 ≈ 27,9 fps — aturan review frame & dilaporkan sebagai limitasi |
 | D5 | Fallback | Confidence classifier < threshold (default 0.6, dibekukan di bundle model) → **kuartik global** |
 | D6 | Label kelas kalibrasi | **Ground truth manual**, classifier hanya untuk inference |
 | D7 | Mobil kalibrasi per kelas | Minimal 2 (rekomendasi 3) — guard di `03_fit_class_quartics.py` |
@@ -137,7 +157,7 @@ Isi `inputs/` dari `inputs_templates/` (lihat kamus kolom di
   --setup-id CAR_SETUP --lane-width-m 6 --annotation-method cone-base `
   --output-dir outputs\marker_lines\annotation_01
 
-# Bangun profil 9 garis crossing (setelah koordinat dikonfirmasi operator)
+# Bangun profil 6 garis crossing (setelah koordinat dikonfirmasi operator)
 .\.venv\Scripts\python.exe scripts\vendor_distance\marker_line_tools.py build-profile `
   --references inputs\marker_line_points_reviewed.csv `
   --marker-ground-truth inputs\marker_ground_truth.csv `

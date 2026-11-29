@@ -190,7 +190,7 @@ def main(argv: list[str] | None = None) -> int:
     marker_gt_path = resolve_path(args.marker_ground_truth)
     marker_gt = read_marker_ground_truth(marker_gt_path)
     if set(marker_gt) != set(EXPECTED_MARKER_IDS):
-        raise ValueError(f"Marker table must contain exactly M01-M09; found {sorted(marker_gt)}")
+        raise ValueError(f"Marker table must contain exactly M01-M06; found {sorted(marker_gt)}")
     calibration_gt = {marker: float(value) for marker, value in bundle.get("marker_ground_truth_m", {}).items()}
     for marker_id, distance in marker_gt.items():
         if marker_id not in calibration_gt or abs(calibration_gt[marker_id] - distance) > 1e-6:

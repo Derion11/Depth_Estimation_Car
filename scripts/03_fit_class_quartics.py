@@ -153,7 +153,7 @@ def main(argv: list[str] | None = None) -> int:
     marker_gt = read_marker_ground_truth(marker_gt_path)
     if set(marker_gt) != set(EXPECTED_MARKER_IDS):
         raise ValueError(
-            f"Marker table must contain exactly M01-M09; found {sorted(marker_gt)}. "
+            f"Marker table must contain exactly M01-M06; found {sorted(marker_gt)}. "
             "Build your own marker_ground_truth.csv from the template; do not mix person-research GT."
         )
 
@@ -208,7 +208,7 @@ def main(argv: list[str] | None = None) -> int:
         missing_markers = sorted(set(EXPECTED_MARKER_IDS) - class_markers)
         if missing_markers:
             raise ValueError(
-                f"Body class {name} calibration must cover all markers M01-M09; missing {missing_markers}"
+                f"Body class {name} calibration must cover all markers M01-M06; missing {missing_markers}"
             )
         if len(np.unique(class_areas)) < DEGREE + 1:
             raise ValueError(

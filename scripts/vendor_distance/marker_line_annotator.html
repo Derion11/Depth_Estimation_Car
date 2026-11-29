@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Anotasi garis marker — car_depth_pipeline</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px; color: #222; }
+  h1 { font-size: 18px; margin: 0 0 8px; }
+  .layout { display: grid; grid-template-columns: 260px 1fr; gap: 16px; }
+  #markers button { display: block; width: 100%; text-align: left; margin-bottom: 6px; padding: 8px; cursor: pointer; }
+  #markers button.active { background: #dbeafe; font-weight: bold; }
+  #markers button.done { border-left: 6px solid #16a34a; }
+  .hint { font-size: 13px; color: #555; margin: 8px 0; }
+  #stage { position: relative; display: inline-block; max-width: 100%; }
+  #img { display: block; width: 100%; height: auto; cursor: crosshair; }
+  #overlay { position: absolute; inset: 0; pointer-events: none; }
+  .toolbar { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+  button.action { padding: 8px 14px; cursor: pointer; }
+  #status { font-size: 13px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<h1>Anotasi garis crossing marker</h1>
+<p class="hint">Klik <b>dua titik</b> pada gambar untuk tiap marker: ujung kiri dan ujung kanan garis lintasan tepat di posisi marker tersebut (bumper depan menyentuh garis). Titik akan disimpan dalam koordinat piksel sumber. Semua marker memakai satu gambar referensi yang sama.</p>
+<div class="layout">
+  <div id="markers"></div>
+  <div>
+    <div id="stage">
+      <img id="img" alt="referensi marker">
+      <canvas id="overlay"></canvas>
+    </div>
+    <div class="toolbar">
+      <button class="action" id="reset">Ulangi marker ini</button>
+      <button class="action" id="export">Unduh points_reviewed.csv</button>
+    </div>
+    <div id="status"></div>
+  </div>
+</div>
+<script>
+const DATA = /*__REFERENCE_DATA__*/;
+const FIELDS = DATA.fields;
+const points = {};           // marker_id -> [[x1,y1],[x2,y2]]
+let active = 0;
+
+const markerBox = document.getElementById('markers');
+const img = document.getElementById('img');
+const canvas = document.getElementById('overlay');
+const statusEl = document.getElementById('status');
+
+function gtText(id) {
+  const v = DATA.marker_ground_truth_m[id];
+  return v === undefined ? '' : ` — GT ${v} m`;
+}
+
+function renderButtons() {
+  markerBox.innerHTML = '';
+  DATA.frames.forEach((f, i) => {
+    const id = f.row.marker_id;
+    const b = document.createElement('button');
+    b.textContent = id + gtText(id) + (points[id] ? ' ✓' : '');
+    b.className = (i === active ? 'active ' : '') + (points[id] ? 'done' : '');
+    b.onclick = () => { active = i; renderButtons(); renderImage(); };
+    markerBox.appendChild(b);
+  });
+}
+
+function renderImage() {
+  const f = DATA.frames[active];
+  const id = f.row.marker_id;
+  img.src = DATA.images[f.image_index];
+  img.onload = () => {
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    drawOverlay();
+  };
+  statusEl.textContent = points[id]
+    ? `${id}: titik tersimpan (${Math.round(points[id][0][0])}, ${Math.round(points[id][0][1])}) → (${Math.round(points[id][1][0])}, ${Math.round(points[id][1][1])})`
+    : `${id}: klik titik kiri lalu titik kanan pada garis marker`;
+}
+
+function drawOverlay() {
+  const f = DATA.frames[active];
+  const id = f.row.marker_id;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const pts = points[id];
+  if (!pts) return;
+  ctx.strokeStyle = '#ef4444'; ctx.lineWidth = Math.max(2, canvas.width / 600);
+  ctx.fillStyle = '#ef4444';
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]); ctx.lineTo(pts[1][0], pts[1][1]); ctx.stroke();
+  pts.forEach(p => { ctx.beginPath(); ctx.arc(p[0], p[1], Math.max(4, canvas.width / 300), 0, 2*Math.PI); ctx.fill(); });
+}
+
+img.addEventListener('click', e => {
+  const f = DATA.frames[active];
+  const id = f.row.marker_id;
+  const rect = img.getBoundingClientRect();
+  const x = (e.clientX - rect.left) / rect.width * img.naturalWidth;
+  const y = (e.clientY - rect.top) / rect.height * img.naturalHeight;
+  if (!points[id]) points[id] = [];
+  points[id].push([x, y]);
+  if (points[id].length === 2) {
+    points[id].sort((a, b) => a[0] - b[0]); // paksa x_left < x_right
+  }
+  if (points[id].length > 2) points[id] = points[id].slice(-2);
+  renderButtons(); drawOverlay();
+  statusEl.textContent = points[id].length === 1
+    ? `${id}: titik kiri tersimpan — sekarang klik titik kanan`
+    : `${id}: selesai. Lanjut ke marker berikutnya atau unduh CSV.`;
+});
+
+document.getElementById('reset').onclick = () => {
+  const id = DATA.frames[active].row.marker_id;
+  delete points[id];
+  renderButtons(); drawOverlay();
+  statusEl.textContent = `${id}: direset.`;
+};
+
+function esc(value) {
+  const s = String(value === undefined || value === null ? '' : value);
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+
+document.getElementById('export').onclick = () => {
+  const incomplete = DATA.frames.map(f => f.row.marker_id).filter(id => !points[id] || points[id].length !== 2);
+  if (incomplete.length && !confirm('Marker belum lengkap: ' + incomplete.join(', ') + '. Tetap unduh?')) return;
+  const lines = [FIELDS.join(',')];
+  DATA.frames.forEach(f => {
+    const row = Object.assign({}, f.row);
+    const pts = points[row.marker_id];
+    if (pts && pts.length === 2) {
+      row.x_left_px = pts[0][0].toFixed(2);
+      row.y_left_px = pts[0][1].toFixed(2);
+      row.x_right_px = pts[1][0].toFixed(2);
+      row.y_right_px = pts[1][1].toFixed(2);
+      row.position_confirmed = 'TRUE';
+    } else {
+      row.x_left_px = row.y_left_px = row.x_right_px = row.y_right_px = '';
+      row.position_confirmed = '';
+    }
+    lines.push(FIELDS.map(key => esc(row[key])).join(','));
+  });
+  const blob = new Blob(['\ufeff' + lines.join('\r\n') + '\r\n'], {type: 'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'points_reviewed.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+renderButtons();
+renderImage();
+</script>
+</body>
+</html>

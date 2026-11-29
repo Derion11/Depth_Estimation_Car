@@ -6,11 +6,11 @@ temporary workspace with physically plausible synthetic data
 
 1. Runs 00_prepare_classifier_dataset.py on a fake 8-class Kaggle-style layout
    (split mode) and asserts only MPV/Sedan/Hatchback are exported.
-2. Runs 03_fit_class_quartics.py on Take 1 events (3 classes x 3 vehicles x 9
-   markers = 81 events) and asserts per-class/global monotone quartics, event
+2. Runs 03_fit_class_quartics.py on Take 1 events (3 classes x 3 vehicles x 6
+   markers = 54 events) and asserts per-class/global monotone quartics, event
    counts, and in-sample MAE sanity.
 3. Runs 04_evaluate_frozen.py on Take 2 events (3 classes x 2 unseen vehicles
-   x 9 markers = 54 events) with a synthetic classifier CSV containing one
+   x 6 markers = 36 events) with a synthetic classifier CSV containing one
    wrong-class prediction, one low-confidence fallback, and one missing
    prediction; asserts selection reasons, oracle vs end-to-end metrics, and
    coverage accounting.
@@ -37,7 +37,7 @@ SCRIPTS = HERE.parent / "scripts"
 ROOT = HERE.parent
 PY = sys.executable
 
-MARKERS = {f"M{index:02d}": round(6.6 * index, 3) for index in range(1, 10)}
+MARKERS = {f"M{index:02d}": round(6.6 * index, 3) for index in range(1, 7)}
 CLASS_SCALE = {"MPV": 3000.0, "Sedan": 2600.0, "Hatchback": 2200.0}
 ASPECT_RATIO = 0.38  # h/w of a car box
 
@@ -252,7 +252,7 @@ def test_fit_and_evaluate(tmp: Path, rng: random.Random) -> None:
     ])
     bundle = json.loads((out_fit / "fitted_models.json").read_text(encoding="utf-8"))
     assert bundle["schema"] == "car_bodyclass_and_global_monotone_quartic_v1"
-    assert bundle["events_per_body_class"] == {"MPV": 27, "Sedan": 27, "Hatchback": 27}
+    assert bundle["events_per_body_class"] == {"MPV": 18, "Sedan": 18, "Hatchback": 18}
     assert bundle["vehicles_per_body_class"] == {"MPV": 3, "Sedan": 3, "Hatchback": 3}
     class_models = bundle["models"]["body_class_quartic_monotone_take1"]
     for name, model in [("global", bundle["models"]["global_quartic_monotone_take1"]), *class_models.items()]:
@@ -285,18 +285,18 @@ def test_fit_and_evaluate(tmp: Path, rng: random.Random) -> None:
         "--output-dir", str(out_eval),
     ])
     summary = json.loads((out_eval / "evaluation_summary.json").read_text(encoding="utf-8"))
-    assert summary["events_with_detection"] == 54 and summary["detection_coverage"] == 1.0
+    assert summary["events_with_detection"] == 36 and summary["detection_coverage"] == 1.0
     reasons = summary["selection_reason_counts"]
     # wrong_class is still routed by the classifier (its error shows in the
-    # confusion matrix), so classifier_prediction = 54 - 9 fallback - 9 missing.
-    assert reasons.get("classifier_prediction") == 36, reasons
-    assert reasons.get("classifier_fallback_low_confidence") == 9, reasons
-    assert reasons.get("no_classifier_prediction") == 9, reasons
+    # confusion matrix), so classifier_prediction = 36 - 6 fallback - 6 missing.
+    assert reasons.get("classifier_prediction") == 24, reasons
+    assert reasons.get("classifier_fallback_low_confidence") == 6, reasons
+    assert reasons.get("no_classifier_prediction") == 6, reasons
     assert reasons.get("classifier_class_not_in_models", 0) == 0
     assert set(summary["metrics"]) == {"end_to_end", "oracle", "global"}
 
     rows = list(csv.DictReader((out_eval / "distance_predictions.csv").open(encoding="utf-8-sig")))
-    assert len(rows) == 54
+    assert len(rows) == 36
     global_model_id = "global_quartic_monotone_take1"
     by_track = {row["track_id"]: row for row in rows}
     for track_id, scenario in plan.items():
@@ -318,14 +318,14 @@ def test_fit_and_evaluate(tmp: Path, rng: random.Random) -> None:
     metrics = list(csv.DictReader((out_eval / "metrics_by_scope.csv").open(encoding="utf-8-sig")))
     overall = {row["variant"]: row for row in metrics if row["scope_type"] == "all"}
     for variant in ("end_to_end", "oracle", "global"):
-        assert overall[variant]["N"] == "54", (variant, overall[variant])
+        assert overall[variant]["N"] == "36", (variant, overall[variant])
     per_class = [row for row in metrics if row["scope_type"] == "body_class_gt"]
     assert {row["scope"] for row in per_class} == {"MPV", "Sedan", "Hatchback"}
     confusion = list(csv.DictReader((out_eval / "classifier_confusion.csv").open(encoding="utf-8-sig")))
     pairs = {(row["body_class_gt"], row["classifier_predicted_class"]): int(row["event_count"]) for row in confusion}
-    assert pairs[("MPV", "Sedan")] == 9 and pairs[("MPV", "MPV")] == 9, pairs
-    assert pairs[("Sedan", "NO_PREDICTION")] == 9, pairs
-    print(f"  ok: 04_evaluate_frozen (fallback/oracle/wrong-class routing correct; metrics N=54 per variant)")
+    assert pairs[("MPV", "Sedan")] == 6 and pairs[("MPV", "MPV")] == 6, pairs
+    assert pairs[("Sedan", "NO_PREDICTION")] == 6, pairs
+    print(f"  ok: 04_evaluate_frozen (fallback/oracle/wrong-class routing correct; metrics N=36 per variant)")
 
 
 def test_enrich_events(tmp: Path) -> None:

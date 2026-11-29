@@ -16,7 +16,7 @@ dan **jangan mengubah nama kolom** — skrip memvalidasi kolom ini.
 
 | Kolom | Arti |
 |---|---|
-| `marker_id` | `M01`–`M09` (wajib persis id ini; skrip menolak set lain) |
+| `marker_id` | `M01`–`M06` (wajib persis id ini; skrip menolak set lain) |
 | `nominal_position_m` | Posisi nominal (opsional) |
 | `gt_distance_m` | **Jarak longitudinal terukur dari titik 0 sejajar kamera** — hasil pengukuran lapangan, bukan hasil gambar |
 | `derivation` | Catatan cara pengukuran |

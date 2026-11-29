@@ -6,6 +6,13 @@ Count"* dengan object diganti mobil, plus penyesuaian yang diwajibkan oleh
 perbedaan skenario. Implementasi kode ada di folder `` ini;
 dokumen ini menjelaskan **mengapa dan bagaimana**, bukan hanya perintah.
 
+> **Penyesuaian lapangan (berlaku di atas protokol umum di bawah):** memakai
+> **6 marker `M01`–`M06`** (39/42/62/70/86/91 m, jarak horizontal Google Earth,
+> kamera di JPO ±7 m) — bukan 9 marker; Take 1 ≈30 fps dan Take 2–4 ≈27,9 fps;
+> classifier tidak di-fine-tune pada video lokal (validasi memakai split Kaggle).
+> Rincian ada di bagian "Modifikasi lokal" pada `README.md` dan di
+> `inputs/marker_ground_truth.csv`.
+
 ---
 
 ## 1. Perbedaan skenario vs penelitian person (dasar semua keputusan)
@@ -44,7 +51,7 @@ ulang, bukan menyalin kalimat "same subjects" dari paper person.
    data validasi classifier (bukan dari event uji!), lalu dibekukan bersama
    model; evaluator menghitung ulang fallback dari confidence mentah terhadap
    threshold bundle agar tidak tergantung flag CSV classifier.
-6. **Video 30 fps** — ketidakpastian frame crossing ±½–1 frame. Pada 20 km/j
+6. **Video ≈30 fps (Take 1) dan ≈27,9 fps (Take 2–4)** — ketidakpastian frame crossing ±½–1 frame. Pada 20 km/j
    ≈ 0,19 m/frame; 30 km/j ≈ 0,28 m/frame; 40 km/j ≈ 0,37 m/frame (vs 0,05
    m/frame orang berjalan). Mitigasi: aturan review frame (Bagian 5), dan
    ditulis sebagai limitasi paper.
@@ -58,7 +65,7 @@ ulang, bukan menyalin kalimat "same subjects" dari paper person.
 Semua template ada di `inputs_templates/` dengan kamus kolom di README-nya.
 Ringkasan:
 
-- `marker_ground_truth.csv` — M01–M09 dengan jarak longitudinal terukur
+- `marker_ground_truth.csv` — M01–M06 dengan jarak longitudinal terukur
   (pengukuran lapangan; contoh person: sela 6,6 m). **Jangan mencampur** tabel
   GT penelitian person. GT tidak dikoreksi lateral.
 - `vehicle_metadata.csv` — kendaraan kalibrasi (`CAL_<KELAS>_<NN>`) dan uji
@@ -71,8 +78,8 @@ Ringkasan:
 
 ## 4. Protokol Take 1 (kalibrasi)
 
-- Target: **≥ 2 (rekomendasi 3) mobil × 3 kelas × 9 marker = 54–81 event**.
-  Setiap kelas wajib mencakup **semua** marker M01–M09 (syarat kuartik orde 4,
+- Target: **≥ 2 (rekomendasi 3) mobil × 3 kelas × 6 marker = 36–54 event**.
+  Setiap kelas wajib mencakup **semua** marker M01–M06 (syarat kuartik orde 4,
   validator menolak marker yang hilang).
 - Event hanya dari review manual (validator menolak `annotation_source` auto).
 - Fit **satu kuartik monoton global** + **tiga kuartik monoton per kelas**
@@ -81,7 +88,7 @@ Ringkasan:
 - Bekukan koefisien + normalisasi + threshold fallback dalam
   `fitted_models.json`; selanjutnya **tidak ada refit** di take manapun.
 
-## 5. Protokol review crossing (aturan tegas, karena 30 fps)
+## 5. Protokol review crossing (aturan tegas, karena ≈28–30 fps)
 
 1. Definisi event: frame di mana **bumper depan paling menempel garis marker**
    (±½ frame). Aturan ini harus identik antara kalibrasi dan inference karena
@@ -168,7 +175,7 @@ Ringkasan:
 
 1. GT adalah jarak longitudinal marker; offset lateral kendaraan tidak
    dikoreksi (warisan protokol person).
-2. Video 30 fps → ambiguitas frame crossing ±½–1 frame (~0,1–0,2 m pada
+2. Video ≈28–30 fps → ambiguitas frame crossing ±½–1 frame (~0,1–0,2 m pada
    20–30 km/j); kecepatan laju tidak dikendalikan penuh.
 3. Variasi ukuran dalam kelas (MPV kecil vs besar) menjadi error model kelas;
    dianalisis lewat residu per kendaraan vs dimensi di `vehicle_metadata.csv`.

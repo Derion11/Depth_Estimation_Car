@@ -178,8 +178,8 @@ def reference_frame(row: dict[str, str]) -> np.ndarray:
 def manifest_rows(path: Path) -> list[dict[str, str]]:
     rows = read_csv(path, ("marker_id", "reference_path", "reference_frame_idx"))
     markers = [row["marker_id"] for row in rows]
-    if len(markers) != 9 or set(markers) != set(EXPECTED_MARKER_IDS):
-        raise ValueError("Reference manifest must contain each of M01-M09 exactly once")
+    if len(markers) != len(EXPECTED_MARKER_IDS) or set(markers) != set(EXPECTED_MARKER_IDS):
+        raise ValueError("Reference manifest must contain each marker ID exactly once")
     return sorted(rows, key=lambda row: row["marker_id"])
 
 
@@ -218,8 +218,8 @@ def line_position(line: dict[str, Any], x: float, y: float) -> tuple[float, floa
 
 def load_profile(path: Path, gt: dict[str, float]) -> list[dict[str, Any]]:
     rows = read_csv(path, PROFILE_FIELDS)
-    if len(rows) != 9 or {row["marker_id"] for row in rows} != set(EXPECTED_MARKER_IDS):
-        raise ValueError("Profile must contain M01-M09 exactly once")
+    if len(rows) != len(EXPECTED_MARKER_IDS) or {row["marker_id"] for row in rows} != set(EXPECTED_MARKER_IDS):
+        raise ValueError("Profile must contain each marker ID exactly once")
     sizes, setups, widths = set(), set(), set()
     for row in rows:
         marker = row["marker_id"]
@@ -366,7 +366,7 @@ def pick_points(frame: np.ndarray, marker: str, width: int, height: int, initial
 def assemble_profile(rows: list[dict[str, str]], args) -> tuple[list[dict[str, Any]], np.ndarray]:
     gt = read_marker_ground_truth(resolve(args.marker_ground_truth))
     if set(gt) != set(EXPECTED_MARKER_IDS):
-        raise ValueError("Marker GT table must contain exactly M01-M09")
+        raise ValueError("Marker GT table must contain exactly the expected marker IDs")
     if not args.setup_id.strip():
         raise ValueError("setup_id cannot be blank")
     if args.lane_width_m is not None and (not math.isfinite(args.lane_width_m) or args.lane_width_m <= 0):
