@@ -29,11 +29,6 @@ Dihitung dengan `yolo detect val` pada split val `ultralytics_detection_4videos.
 | mAP50 | 0,926 |
 | mAP50-95 | 0,744 |
 
-Confusion matrix penuh 80 kelas COCO:
-
-![Confusion matrix deteksi](detection/confusion_matrix.png)
-
-![Confusion matrix deteksi normalized](detection/confusion_matrix_normalized.png)
 
 Kurva F1 deteksi:
 
