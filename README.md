@@ -13,8 +13,6 @@ dengan label kelas dan jarak tiap mobil.
 
 [▶ Lihat video demo](https://github.com/user-attachments/assets/3a73f6d0-1206-410c-8e15-d47877af28cc)
 
-![Tampilan aplikasi](docs/demo.png)
-
 ## Setup
 
 Jalankan dari root repository (Windows):
@@ -63,6 +61,11 @@ Chrome/Edge). Klik **▶ Putar**; video dan animasi 3D berjalan bersamaan.
 
 Detail metodologi dan semua perintah ada di
 [PROTOKOL_PENELITIAN_MOBIL.md](PROTOKOL_PENELITIAN_MOBIL.md).
+
+## Hasil training & evaluasi
+
+Grafik training deteksi, kurva training classifier, confusion matrix, dan F1 score:
+[docs/HASIL.md](docs/HASIL.md).
 
 ## Catatan singkat
 

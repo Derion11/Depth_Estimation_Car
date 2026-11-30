@@ -1,0 +1,6 @@
+Validation split: ultralytics_detection_4videos.zip (Video 4), 8 images, 75 car instances.
+Detector: models/yolov8n.pt (COCO class id=2), imgsz=1280, conf=0.05.
+Official Ultralytics metrics: Precision=0.984, Recall=0.836, mAP50=0.926, mAP50-95=0.744.
+Derived F1=0.904.
+Approx. car-vs-background counts derived from P/R: TP=63, FN=12, FP=1.
+WARNING: ground-truth boxes are pseudo-labels produced by a YOLO detector, so this is NOT an independent validation.
